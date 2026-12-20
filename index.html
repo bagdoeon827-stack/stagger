@@ -1,0 +1,188 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Stagger: clear test pile-ups with the fewest date changes</title>
+<meta name="description" content="A class board that spots days with too many assessments and finds the smallest set of date changes that clears them. Runs entirely in your browser.">
+<meta name="theme-color" content="#1b2238">
+<link rel="icon" href="assets/icon.svg" type="image/svg+xml">
+<link rel="preload" href="assets/archivo-latin-variable.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="src/styles.css">
+</head>
+<body>
+<a class="skip" href="#calendar">Skip to the calendar</a>
+
+<header class="top">
+  <a class="mark" href="./" aria-label="Stagger, start page">
+    <svg viewBox="0 0 30 24" width="30" height="24" aria-hidden="true"><rect x="0" y="1" width="16" height="5" rx="1"/><rect x="7" y="9.5" width="16" height="5" rx="1"/><rect x="14" y="18" width="16" height="5" rx="1"/></svg>
+    <span>Stagger</span>
+  </a>
+  <p class="what">A class board that spots test pile-ups and finds the fewest date changes that clear them.</p>
+  <div class="top-actions">
+    <label class="field inline" for="pick-board"><span>Open</span>
+      <select id="pick-board"></select>
+    </label>
+    <button type="button" class="btn quiet" id="share">Copy link to this board</button>
+  </div>
+</header>
+
+<main>
+  <section class="verdict" aria-labelledby="headline">
+    <div class="verdict-text" aria-live="polite">
+      <h1 id="headline">Loading the board</h1>
+      <p id="subline" class="lede"></p>
+      <div class="verdict-actions" id="verdict-actions"></div>
+    </div>
+    <div class="glance" id="glance" aria-hidden="true"></div>
+  </section>
+
+  <div class="notice" id="notice" hidden></div>
+
+  <div class="work">
+    <section class="sheet" id="calendar" aria-labelledby="calendar-title" tabindex="-1">
+      <div class="sheet-head">
+        <h2 id="calendar-title">Term calendar</h2>
+        <p class="sheet-note" id="sheet-note"></p>
+        <button type="button" class="linkish" data-act="share">Copy link to this board</button>
+      </div>
+      <div class="cal-wrap" id="cal-wrap">
+        <table class="cal" id="cal"></table>
+        <svg class="marks" id="marks" aria-hidden="true"></svg>
+      </div>
+      <ul class="legend" id="legend" aria-label="What the marks mean"></ul>
+    </section>
+
+    <aside class="plan" id="plan" aria-labelledby="plan-title"></aside>
+  </div>
+
+  <section class="block teacher" id="teachers" aria-labelledby="teacher-title">
+    <div class="block-head">
+      <h2 id="teacher-title">Before you set a date</h2>
+      <p>For teachers. Pick your subject and the days you are considering; Stagger shows what this class already has on each of them.</p>
+    </div>
+    <form class="check-form" id="check-form">
+      <label class="field"><span>Subject</span><select id="check-subject"></select></label>
+      <label class="field"><span>From</span><input type="date" id="check-from"></label>
+      <label class="field"><span>To</span><input type="date" id="check-to"></label>
+      <label class="field grow"><span>What it is</span><input type="text" id="check-title" maxlength="60" placeholder="Unit 5 test"></label>
+    </form>
+    <ol class="ranked" id="ranked"></ol>
+  </section>
+
+  <section class="block" id="assessments" aria-labelledby="edit-title">
+    <div class="block-head">
+      <h2 id="edit-title">Assessments on this board</h2>
+      <p>Everything stays in this browser. One person enters the dates once; everyone else opens the link.</p>
+    </div>
+    <form class="add-form" id="add-form">
+      <label class="field"><span>Date</span><input type="date" id="add-date" required></label>
+      <label class="field"><span>Subject</span><select id="add-subject" required></select></label>
+      <label class="field grow"><span>What it is</span><input type="text" id="add-title" maxlength="60" placeholder="Unit test, essay, presentation" required></label>
+      <button type="submit" class="btn">Add assessment</button>
+    </form>
+    <details class="paste">
+      <summary>Paste rows from a spreadsheet</summary>
+      <p>One assessment per line: date, subject, what it is. Tabs, commas or semicolons all work, and so do dates like <i>10 Jun</i>, <i>6/10</i> or <i>2027-06-10</i>.</p>
+      <label class="field"><span class="sr">Rows to add</span>
+        <textarea id="paste-text" rows="5" spellcheck="false" placeholder="10 Jun, Chemistry, Unit 4 test&#10;11 Jun, Maths, Calculus task"></textarea>
+      </label>
+      <div class="row-actions">
+        <button type="button" class="btn" id="paste-add">Add these rows</button>
+        <p class="form-note" id="paste-note" role="status"></p>
+      </div>
+    </details>
+    <div class="table-wrap">
+      <table class="items" id="items"></table>
+    </div>
+  </section>
+
+  <section class="block" id="rules" aria-labelledby="rules-title">
+    <div class="block-head">
+      <h2 id="rules-title">Rules for this class</h2>
+      <p>The limit is yours to set. The schools cited at the foot of this page use two a day.</p>
+    </div>
+    <div class="rules-grid">
+      <form class="rules-form" id="rules-form">
+        <label class="field"><span>Board name</span><input type="text" id="r-name" maxlength="60"></label>
+        <div class="pair">
+          <label class="field"><span>Term starts</span><input type="date" id="r-start"></label>
+          <label class="field"><span>Term ends</span><input type="date" id="r-end"></label>
+        </div>
+        <div class="pair">
+          <label class="field"><span>Most assessments in a day</span><input type="number" id="r-capday" min="1" max="9" inputmode="numeric"></label>
+          <label class="field"><span>Most in a week (0 for no weekly limit)</span><input type="number" id="r-capweek" min="0" max="45" inputmode="numeric"></label>
+        </div>
+        <div class="pair">
+          <label class="field"><span>A date can move this many weekdays later</span><input type="number" id="r-flex" min="0" max="10" inputmode="numeric"></label>
+          <label class="field"><span>…and this many earlier (0 to never ask)</span><input type="number" id="r-back" min="0" max="10" inputmode="numeric"></label>
+        </div>
+        <p class="form-note" id="rules-note" role="status"></p>
+      </form>
+      <div>
+        <h3>Subjects and the days each class meets</h3>
+        <div class="table-wrap"><table class="subjects" id="subjects"></table></div>
+        <form class="mini-form" id="subject-form">
+          <label class="field grow"><span>New subject</span><input type="text" id="subject-name" maxlength="30" placeholder="Physics" required></label>
+          <button type="submit" class="btn">Add subject</button>
+        </form>
+        <h3>Days that take no assessments</h3>
+        <ul class="blocked" id="blocked"></ul>
+        <form class="mini-form" id="blocked-form">
+          <label class="field"><span>From</span><input type="date" id="blocked-from" required></label>
+          <label class="field"><span>To</span><input type="date" id="blocked-to" required></label>
+          <label class="field grow"><span>Why</span><input type="text" id="blocked-label" maxlength="30" placeholder="Exam week, holiday"></label>
+          <button type="submit" class="btn">Add days</button>
+        </form>
+      </div>
+    </div>
+  </section>
+
+  <section class="block how" id="how" aria-labelledby="how-title">
+    <div class="block-head">
+      <h2 id="how-title">Why this exists, and how it works</h2>
+    </div>
+    <div class="how-grid">
+      <div>
+        <h3>The problem</h3>
+        <p>Each teacher sets assessment dates for one subject. Nobody sets them for the class as a whole, so they collide. Schools know this: Central High School in Philadelphia assigns each department its own testing days and allows no more than two major tests on any day<sup><a href="#src-1">1</a></sup>, and in July 2025 Korea's Ministry of Education acknowledged concerns from schools that performance assessments are too many or bunched into particular periods<sup><a href="#src-2">2</a></sup>.</p>
+        <p>Writing the rule down is the easy part. At Wootton High School in Maryland, students may move a third assessment off a crowded day, but the student paper reported no formal guidelines, a shared teacher calendar that was being used less than before, a teacher who said finding time to move tests can be very difficult, and a student whose request was refused<sup><a href="#src-3">3</a></sup>.</p>
+        <p>It matters because the usual answer to three tests tomorrow is to stay up. A 14-day diary study of 535 high-school students found that on days they gave up sleep to study more than usual, they had more trouble understanding class and did worse on tests and homework the next day<sup><a href="#src-4">4</a></sup>.</p>
+      </div>
+      <div>
+        <h3>The method</h3>
+        <p>Stagger treats the term as a flow network. Every assessment sends one unit of flow to a day inside its window; each day passes at most the daily limit on to its week, and each week at most the weekly limit. Staying on the original day is free, any other day costs one move plus a small charge for distance.</p>
+        <p>The cheapest flow is therefore the schedule that changes the fewest dates, and among those the one that moves them least. Because the cheapest flow is a true minimum, the result comes with a guarantee a person shuffling dates by hand cannot give: no smaller set of changes works.</p>
+        <p>When no schedule fits the limit at all, the same network reports how many assessments must stay over, and still makes every move that helps.</p>
+      </div>
+      <div>
+        <h3>Checked, not assumed</h3>
+        <ul class="facts" id="facts"></ul>
+        <h3>What it does not do</h3>
+        <ul class="plain">
+          <li>It counts assessments; it does not weigh a final essay against a short quiz. Enter only the ones that need real preparation.</li>
+          <li>It plans for one class. A teacher who gives the same test to several classes has to keep those dates together, and Stagger does not see that yet.</li>
+          <li>Windows are a guess until a teacher confirms them. That is why every move has a “can't move” button.</li>
+          <li>No class has used it yet. The numbers above measure the solver, not classrooms.</li>
+        </ul>
+      </div>
+    </div>
+    <ol class="sources" id="sources">
+      <li id="src-1">Central High School, School District of Philadelphia, “Department Testing Days”. <a href="https://centralhs.philasd.org/department-testing-days/" rel="noopener">centralhs.philasd.org/department-testing-days</a></li>
+      <li id="src-2">Ministry of Education, Republic of Korea, policy briefing of 2 July 2025 on performance assessments. <a href="https://m.korea.kr/news/policyNewsView.do?newsId=148945319" rel="noopener">korea.kr, newsId 148945319</a></li>
+      <li id="src-3">E. Mehler, “New rule allows students to move assessments when there are more than two a day; teachers manage logistics”, <i>Common Sense</i> (Thomas S. Wootton High School), 23 November 2021. <a href="https://woottoncommonsense.com/11569/news/new-rule-allows-students-to-move-assessments-when-there-are-more-than-two-a-day-teachers-manage-logistics/" rel="noopener">woottoncommonsense.com</a></li>
+      <li id="src-4">C. Gillen-O'Neel, V. W. Huynh and A. J. Fuligni, “To study or to sleep? The academic costs of extra studying at the expense of sleep”, <i>Child Development</i>, 2012; summary by UCLA Health. <a href="https://www.uclahealth.org/news/release/cramming-for-a-test-dont-do-it-say-ucla-researchers" rel="noopener">uclahealth.org</a></li>
+    </ol>
+  </section>
+</main>
+
+<footer class="foot">
+  <p>Stagger was made by Bugeon Park, a high-school student in Busan, for Cosmo Hacks 2026. The code is MIT licensed. The sample boards are invented.</p>
+  <p>Built with an AI coding agent: the code, tests, design and writing were produced by the agent. Every number on this page comes from the tests and the evaluation script in the repository, which were run before release.</p>
+</footer>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<noscript><p class="noscript">Stagger needs JavaScript to read the board and solve it. Nothing is sent anywhere.</p></noscript>
+<script type="module" src="src/app.js"></script>
+</body>
+</html>

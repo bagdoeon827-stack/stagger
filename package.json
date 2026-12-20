@@ -1,0 +1,14 @@
+{
+  "name": "stagger",
+  "version": "1.0.0",
+  "description": "A class board that spots test pile-ups and finds the fewest date changes that clear them.",
+  "type": "module",
+  "private": true,
+  "license": "MIT",
+  "author": "Bugeon Park",
+  "scripts": {
+    "test": "node --test tests/*.test.js",
+    "evaluate": "node tests/evaluate.mjs",
+    "start": "python3 -m http.server 8771"
+  }
+}
